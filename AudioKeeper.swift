@@ -31,7 +31,7 @@ class Keeper: NSObject, NSApplicationDelegate {
             choices.append(choice)
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "退出 ActonKeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "退出 AudioKeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         refresh()
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refresh() }
@@ -89,7 +89,7 @@ class Keeper: NSObject, NSApplicationDelegate {
         }
         let active = engine?.isRunning == true && player?.isPlaying == true
         status.title = mode == 3 ? "已暂停" : !enabled ? "等待系统音频输出" : active ? "后台输出中" : "启动失败，正在重试"
-        item.button?.image = NSImage(systemSymbolName: active ? "waveform.circle.fill" : "waveform.circle", accessibilityDescription: "ActonKeeper")
+        item.button?.image = NSImage(systemSymbolName: active ? "waveform.circle.fill" : "waveform.circle", accessibilityDescription: "AudioKeeper")
         item.button?.toolTip = status.title
     }
 }

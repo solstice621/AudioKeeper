@@ -1,12 +1,12 @@
 #!/bin/bash
 set -euo pipefail
-label=local.actonkeeper.mac
+label=local.audiokeeper.mac
 domain="gui/$(id -u)"
 agent="$HOME/Library/LaunchAgents/$label.plist"
-binary="$HOME/Applications/ActonKeeper.app/Contents/MacOS/ActonKeeper"
+binary="$HOME/Applications/AudioKeeper.app/Contents/MacOS/AudioKeeper"
 case "${1:-}" in
   enable)
-    test -x "$binary" || { echo "Install ActonKeeper.app in ~/Applications first"; exit 1; }
+    test -x "$binary" || { echo "Install AudioKeeper.app in ~/Applications first"; exit 1; }
     mkdir -p "$HOME/Library/LaunchAgents"
     if [[ -e "$agent" ]]; then echo "Agent already exists: $agent"; exit 1; fi
     plutil -create xml1 "$agent"

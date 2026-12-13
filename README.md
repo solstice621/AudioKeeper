@@ -1,10 +1,10 @@
-# ActonKeeper
+# AudioKeeper
 
 A macOS menu bar utility that follows the system default audio output. It keeps an audio stream open alongside music and other apps. This may reduce idle buzzing or clipped sounds on some speakers. Results depend on Bluetooth encoding and speaker firmware.
 
 ## 安装与使用
 
-从 [Releases](https://github.com/solstice621/ActonKeeper/releases/latest) 下载 ZIP，解压后将 ActonKeeper.app 放进个人应用程序目录 `~/Applications`，双击打开。需要 macOS 13 或更高版本。发布包为本地临时签名，未经 Apple 公证，系统可能拦截首次启动。也可以从源码构建。
+从 [Releases](https://github.com/solstice621/AudioKeeper/releases/latest) 下载 ZIP，解压后将 AudioKeeper.app 放进个人应用程序目录 `~/Applications`，双击打开。需要 macOS 13 或更高版本。发布包为本地临时签名，未经 Apple 公证，系统可能拦截首次启动。也可以从源码构建。
 
 点击菜单栏的圆形波形图标切换模式。默认纯静音，若仍有嗡声，可依次试用 −100 dBFS、−80 dBFS 两档循环噪声（峰值）。选择会自动保存，包括暂停。应用不会修改系统音量。
 
@@ -17,8 +17,8 @@ With Xcode Command Line Tools installed, run these commands from the repository 
 ```sh
 ./build.sh
 mkdir -p ~/Applications
-ditto build/ActonKeeper.app ~/Applications/ActonKeeper.app
-open ~/Applications/ActonKeeper.app
+ditto build/AudioKeeper.app ~/Applications/AudioKeeper.app
+open ~/Applications/AudioKeeper.app
 ```
 
 The universal build targets Apple Silicon and Intel. Tested on Apple Silicon only.

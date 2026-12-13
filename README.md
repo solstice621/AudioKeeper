@@ -1,6 +1,6 @@
 # ActonKeeper
 
-A macOS menu bar utility for Marshall ACTON III. It keeps an audio stream open alongside music and other apps. This may reduce idle buzzing or clipped sounds on some speakers. Results depend on Bluetooth encoding and speaker firmware.
+A macOS menu bar utility that follows the system default audio output. It keeps an audio stream open alongside music and other apps. This may reduce idle buzzing or clipped sounds on some speakers. Results depend on Bluetooth encoding and speaker firmware.
 
 ## 安装与使用
 
@@ -8,7 +8,7 @@ A macOS menu bar utility for Marshall ACTON III. It keeps an audio stream open a
 
 点击菜单栏的圆形波形图标切换模式。默认纯静音，若仍有嗡声，可依次试用 −100 dBFS、−80 dBFS 两档循环噪声（峰值）。选择会自动保存，包括暂停。应用不会修改系统音量。
 
-每秒检查默认输出名称，仅在名称匹配 ACTON III 时启用。切换设备可能有约一秒延迟。电脑睡眠期间保活会中断，唤醒后会重新检查。持续保活可能增加耗电，无法保证消除硬件噪声。
+跟随系统默认音频输出，不读取设备名称，不限制品牌或类型。切换到耳机、内置扬声器、显示器或 USB 声卡时，所选模式会继续生效。每秒检查一次输出路由变化。切换设备可能有约一秒延迟。电脑睡眠期间保活会中断，唤醒后会重新检查。持续保活可能增加耗电，无法保证消除硬件噪声。
 
 ## Build and run
 

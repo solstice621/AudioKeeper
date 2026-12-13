@@ -2,16 +2,12 @@ import Cocoa
 import CoreAudio
 import AVFoundation
 
-func outputName() -> String {
+func defaultOutputID() -> AudioDeviceID {
     var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
     var id: AudioDeviceID = 0
     var size = UInt32(MemoryLayout.size(ofValue: id))
-    guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id) == noErr else { return "" }
-    address.mSelector = kAudioObjectPropertyName
-    var value: Unmanaged<CFString>?
-    size = UInt32(MemoryLayout.size(ofValue: value))
-    guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr else { return "" }
-    return (value?.takeRetainedValue() as String?) ?? ""
+    guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id) == noErr else { return kAudioObjectUnknown }
+    return id
 }
 
 class Keeper: NSObject, NSApplicationDelegate {
@@ -22,6 +18,7 @@ class Keeper: NSObject, NSApplicationDelegate {
     var choices = [NSMenuItem]()
     var engine: AVAudioEngine?
     var player: AVAudioPlayerNode?
+    var lastOutput: AudioDeviceID = kAudioObjectUnknown
     var timer: Timer?
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
@@ -78,15 +75,20 @@ class Keeper: NSObject, NSApplicationDelegate {
     }
     func refresh() {
         for c in choices { c.state = c.tag == mode ? .on : .off }
-        let target = outputName().uppercased() == "ACTON III"
-        let enabled = target && mode != 3
+        // Track route changes only. Any default output can play the stream.
+        let output = defaultOutputID()
+        if output != lastOutput {
+            stop()
+            lastOutput = output
+        }
+        let enabled = output != kAudioObjectUnknown && mode != 3
         if !enabled { stop() }
         if enabled && (engine?.isRunning != true || player?.isPlaying != true) {
             stop()
             do { try start() } catch { NSLog("%@", error.localizedDescription) }
         }
         let active = engine?.isRunning == true && player?.isPlaying == true
-        status.title = mode == 3 ? "已暂停" : !target ? "等待切换到 ACTON III" : active ? "ACTON III · 保活中" : "启动失败，正在重试"
+        status.title = mode == 3 ? "已暂停" : !enabled ? "等待系统音频输出" : active ? "后台输出中" : "启动失败，正在重试"
         item.button?.image = NSImage(systemSymbolName: active ? "waveform.circle.fill" : "waveform.circle", accessibilityDescription: "ActonKeeper")
         item.button?.toolTip = status.title
     }

@@ -10,7 +10,58 @@ func defaultOutputID() -> AudioDeviceID {
     return id
 }
 
+func restartProcess() -> Never {
+    let executable = Bundle.main.executablePath ?? CommandLine.arguments[0]
+    var arguments: [UnsafeMutablePointer<CChar>?] = CommandLine.arguments.map { strdup($0) }
+    arguments.append(nil)
+    execv(executable, arguments)
+    _exit(1)
+}
+
+// CoreAudio can wedge while tearing down an audio unit after a route change
+// (AudioUnitReset waits forever on a busy HAL IO thread). That used to block
+// the main thread and freeze the app at full CPU. The watchdog runs on its own
+// queue and replaces the process if the main run loop stops making progress.
+final class Watchdog {
+    private let timeout: TimeInterval
+    private let lock = NSLock()
+    private let queue = DispatchQueue(label: "local.audiokeeper.watchdog", qos: .utility)
+    private var lastHeartbeat = DispatchTime.now()
+    private var timer: DispatchSourceTimer?
+
+    init(timeout: TimeInterval) {
+        self.timeout = timeout
+    }
+
+    func start() {
+        lock.lock()
+        lastHeartbeat = .now()
+        lock.unlock()
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))
+        source.setEventHandler { [weak self] in self?.check() }
+        source.resume()
+        timer = source
+    }
+
+    func heartbeat() {
+        lock.lock()
+        lastHeartbeat = .now()
+        lock.unlock()
+    }
+
+    private func check() {
+        lock.lock()
+        let elapsed = Double(DispatchTime.now().uptimeNanoseconds - lastHeartbeat.uptimeNanoseconds) / 1_000_000_000
+        lock.unlock()
+        guard elapsed > timeout else { return }
+        NSLog("AudioKeeper: main thread stalled for %.1f seconds; restarting", elapsed)
+        restartProcess()
+    }
+}
+
 class Keeper: NSObject, NSApplicationDelegate {
+    private let watchdog = Watchdog(timeout: 5)
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let status = NSMenuItem()
     let labels = ["纯静音", "微弱噪声  −100 dBFS", "微弱噪声  −80 dBFS", "暂停"]
@@ -33,6 +84,7 @@ class Keeper: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "退出 AudioKeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
+        watchdog.start()
         refresh()
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(t, forMode: .common)
@@ -74,6 +126,7 @@ class Keeper: NSObject, NSApplicationDelegate {
         player = p
     }
     func refresh() {
+        watchdog.heartbeat()
         for c in choices { c.state = c.tag == mode ? .on : .off }
         // Track route changes only. Any default output can play the stream.
         let output = defaultOutputID()
@@ -91,6 +144,7 @@ class Keeper: NSObject, NSApplicationDelegate {
         status.title = mode == 3 ? "已暂停" : !enabled ? "等待系统音频输出" : active ? "后台输出中" : "启动失败，正在重试"
         item.button?.image = NSImage(systemSymbolName: active ? "waveform.circle.fill" : "waveform.circle", accessibilityDescription: "AudioKeeper")
         item.button?.toolTip = status.title
+        watchdog.heartbeat()
     }
 }
 let app = NSApplication.shared
